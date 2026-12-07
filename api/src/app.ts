@@ -1,5 +1,7 @@
 import Fastify from 'fastify'
 import { registerSecurity } from './plugins/security.js'
+import { ensureChatTable } from './lib/db.js'
+import { kittyChatRoutes } from './routes/kittyChat.js'
 
 export async function buildServer() {
 	const app = Fastify({
@@ -22,6 +24,9 @@ export async function buildServer() {
 	})
 
 	await registerSecurity(app)
+
+	await ensureChatTable()
+	await app.register(kittyChatRoutes)
 
 	app.get('/health/live', async () => {
 		return { status: 'ok' }

@@ -6,8 +6,17 @@ services:
   portfolio-api:
     build: ./api
     restart: unless-stopped
+    env_file: ./api/.env # DATABASE_URL, KITTY_PHONES, KITTY_TOKEN_SECRET, KITTY_PROXY_KEY (never committed)
     environment:
       PORT: 4000
-    ports:
-      - "4000:4000"
+      REDIS_URL: redis://portfolio-redis:6379
+    depends_on: [portfolio-redis]
+    # no published port: Caddy reaches it on infra_net (see deploy/portfolio-api.caddy)
+    networks: [infra_net]
+
+  portfolio-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # a cache and event bus only: losing it is harmless (the chat falls back to Postgres), so no persistence and a small memory cap
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "32mb"]
     networks: [infra_net]

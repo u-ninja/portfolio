@@ -212,3 +212,11 @@ body::after { content: ''; position: fixed; inset: 0; z-index: 56; pointer-event
   100% { box-shadow: none; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .glitch, .btn, .reveal { animation: none !important; } }
+
+/* ── Kitty chat: bubbles step into place, incoming ones glitch once, typing dots tick ── */
+.msg-in { animation: msg-in 0.4s steps(5, end) both; }
+.msg-in[data-from='them'] { animation: msg-in 0.4s steps(5, end) both, glitch-box 0.4s steps(1, end) 0.4s; }
+@keyframes msg-in { from { opacity: 0; transform: translateY(16px) scale(0.94); } }
+.typing-dot { display: inline-block; width: 6px; height: 6px; background: var(--color-mute); animation: typing-dot 0.9s steps(2, end) infinite; animation-delay: calc(var(--i) * 0.15s); }
+@keyframes typing-dot { 50% { transform: translateY(-5px); background: var(--color-signal-soft); } }
+@media (prefers-reduced-motion: reduce) { .msg-in, .msg-in[data-from='them'], .typing-dot { animation: none; } }

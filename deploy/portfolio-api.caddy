@@ -1,0 +1,8 @@
+# Copy to /root/infra/sites/ on the VM. Cloudflare proxies this hostname (orange cloud) and the origin cert covers *.teeme.org.
+portfolio-api.teeme.org {
+    tls /etc/caddy/certs/teeme/cert.pem /etc/caddy/certs/teeme/key.pem
+    # flush_interval -1: send the live chat stream (server-sent events) as it is written instead of buffering it
+    reverse_proxy portfolio-portfolio-api-1:4000 {
+        flush_interval -1
+    }
+}
