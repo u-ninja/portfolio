@@ -9,13 +9,16 @@ const EMOJI_RE = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictograp
 // A nickname is an ordinary encrypted message with this marker, so the server stays blind to it and it syncs across devices.
 // Who sent it decides who sees it: the name you give your partner is shown to you (the sender field is set by the server, so it cannot be faked).
 const NICK = '\u0001nick:';
+// First message under a new secret word: other phones still on the old word fail to open it and ask to log in again.
+const MARK = '\u0001key';
+const hidden = (t: string | null) => !!t && (t === MARK || t.startsWith(NICK));
 const DEFAULT_NICK = 'Kitty';
 const NICK_KEY = 'kitty-chat-nick';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Wire = { id: number; sender: number; iv: string; ct: string; at: string };
 type Msg = { id: number; sender: number; text: string | null; at: string };
-type Live = { type: 'message'; message: Wire } | { type: 'typing'; sender: number; typing: boolean };
+type Live = { type: 'message'; message: Wire } | { type: 'reset'; sender: number } | { type: 'typing'; sender: number; typing: boolean };
 type Session = { token: string; me: number; word: string };
 
 const EMOJI = [
@@ -43,6 +46,8 @@ export default function KittyChat() {
   const [theyType, setTheyType] = useState(false);
   const [nick, setNick] = useState(DEFAULT_NICK);
   const [editing, setEditing] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const resetAt = useRef(0); // when this phone changed the word itself, so it ignores its own reset event
   const last = useRef(0);
   const bottom = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -71,7 +76,7 @@ export default function KittyChat() {
     const mine = decoded.filter((m) => m.sender === s.me && m.text?.startsWith(NICK)).pop();
     if (mine?.text) setNick(mine.text.slice(NICK.length));
     else try { setNick(localStorage.getItem(NICK_KEY) || DEFAULT_NICK); } catch { /* storage blocked */ }
-    setKey(k); setMsgs(decoded.filter((m) => !m.text?.startsWith(NICK))); setSession(s);
+    setKey(k); setMsgs(decoded.filter((m) => !hidden(m.text))); setSession(s);
   }, []);
 
   // resume a saved session
@@ -96,6 +101,7 @@ export default function KittyChat() {
       seen.current.add(m.id);
       last.current = Math.max(last.current, m.id);
       const text = await decrypt(key, m.iv, m.ct);
+      if (text === MARK) return;
       if (text?.startsWith(NICK)) {
         if (m.sender === session.me) setNick(text.slice(NICK.length)); // set from my other device
         return;
@@ -114,6 +120,7 @@ export default function KittyChat() {
     };
 
     const handle = async (e: Live) => {
+      if (e.type === 'reset') return Date.now() - resetAt.current > 10_000 ? logout('The secret word was changed. Log in with the new one.') : undefined;
       if (e.type === 'message') return add(e.message);
       if (e.sender === session.me) return;
       setTheyType(e.typing);
@@ -252,6 +259,36 @@ export default function KittyChat() {
     } catch { setError('Could not save the nickname for your other devices.'); }
   }
 
+  async function changeWord(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const word = String(new FormData(e.currentTarget).get('word')).trim();
+    if (!session || !key) return;
+    if (word.length < 4) return setError('Use at least 4 characters.');
+    setBusy(true); setError('');
+    const headers = { 'content-type': 'application/json', authorization: `Bearer ${session.token}` };
+    try {
+      const k = await deriveKey(word);
+      resetAt.current = Date.now();
+      const del = await fetch(`${API}/messages`, { method: 'DELETE', headers });
+      if (del.status === 401) return logout('Session expired. Log in again.');
+      if (!del.ok) throw new Error();
+      // history is gone: switch to the new word here, then post its first messages
+      const s = { ...session, word };
+      try { localStorage.setItem(STORE, JSON.stringify(s)); } catch { /* private mode */ }
+      seen.current = new Set(); last.current = 0;
+      setMsgs([]); setKey(k); setSession(s); setChanging(false);
+      for (const t of [MARK, NICK + nick]) {
+        const { iv, ct } = await encrypt(k, t);
+        const res = await fetch(`${API}/messages`, { method: 'POST', headers, body: JSON.stringify({ iv, ct }) });
+        if (res.ok) { const m = (await res.json()) as Wire; seen.current.add(m.id); last.current = Math.max(last.current, m.id); }
+      }
+    } catch {
+      setError('Could not change the word. Try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   // after sending, shrink the box back to one line
   useEffect(() => { if (!text && input.current) input.current.style.height = ''; }, [text]);
 
@@ -302,9 +339,24 @@ export default function KittyChat() {
         )}
         <div className="flex items-center gap-4 font-mono text-xs text-mute">
           <span aria-live="polite"><span className={live ? 'text-signal-soft' : ''}>●</span> {live ? 'live' : 'reconnecting…'}</span>
+          <button type="button" onClick={() => setChanging(!changing)} aria-expanded={changing} className="min-h-11 cursor-pointer px-2 hover:text-paper">Word</button>
           <button type="button" onClick={() => logout()} className="-mr-3 min-h-11 cursor-pointer px-3 hover:text-paper">Lock</button>
         </div>
       </header>
+
+      {changing && (
+        <form onSubmit={changeWord} className="space-y-3 border-b border-line bg-panel px-5 py-4">
+          <p className="text-sm text-mute">
+            Old messages can only be opened with the old word, so changing it <span className="text-paper">clears this chat</span>.
+            Your partner is logged out and signs in again with the new word.
+          </p>
+          <div className="flex gap-2">
+            <input name="word" type="password" required minLength={4} autoComplete="new-password" aria-label="New secret word" placeholder="New secret word"
+              className="min-w-0 flex-1 border border-line bg-ink px-3 py-2 text-base text-paper focus:border-signal-soft" />
+            <button type="submit" disabled={busy} className="btn btn-solid min-h-11 shrink-0 cursor-pointer disabled:opacity-50">{busy ? 'Changing…' : 'Change'}</button>
+          </div>
+        </form>
+      )}
 
       <div className="flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 py-4">
         {msgs.length === 0 && <p className="mt-10 text-center font-mono text-xs text-mute">Nothing here yet. Say hi 💌 Tap the name up top to give them a nickname.</p>}

@@ -4,6 +4,7 @@ import { redis } from './redis.js'
 export type ChatEvent =
 	| { type: 'message'; message: { id: number; sender: number; iv: string; ct: string; at: string } }
 	| { type: 'typing'; sender: number; typing: boolean }
+	| { type: 'reset'; sender: number } // history cleared because the secret word changed
 
 // Every open stream listens here. With Redis, events go through its pub/sub so any number of API
 // instances stay in sync; without it, events stay in this process.

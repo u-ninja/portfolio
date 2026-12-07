@@ -8,6 +8,17 @@ import { allowedPhones, issueToken, kittyConfigured, normalizePhone, proxyKeyOk,
 type Row = { id: string; sender: number; iv: string; ct: string; created_at: Date }
 const toMessage = (r: Row) => ({ id: Number(r.id), sender: r.sender, iv: r.iv, ct: r.ct, at: r.created_at.toISOString() })
 
+// 20 login tries per number per 10 minutes, in memory (a restart resets it)
+const tries = new Map<string, number[]>()
+function tooManyLogins(phone: string) {
+	const now = Date.now()
+	if (tries.size > 1000) tries.clear() // junk numbers must not grow this without bound
+	const recent = (tries.get(phone) ?? []).filter((t) => now - t < 600_000)
+	recent.push(now)
+	tries.set(phone, recent)
+	return recent.length > 20
+}
+
 const base64 = { type: 'string', pattern: '^[A-Za-z0-9+/]+={0,2}$' } as const
 
 export async function kittyChatRoutes(app: FastifyInstance) {
@@ -26,11 +37,13 @@ export async function kittyChatRoutes(app: FastifyInstance) {
 	app.post<{ Body: { phone: string } }>(
 		'/chat/login',
 		{
-			config: { rateLimit: { max: 8, timeWindow: '10 minutes' } },
+			config: { rateLimit: false }, // limited per phone number below: every request shares one source address
 			schema: { body: { type: 'object', required: ['phone'], properties: { phone: { type: 'string', maxLength: 30 } }, additionalProperties: false } },
 		},
 		async (req, reply) => {
-			const slot = allowedPhones().indexOf(normalizePhone(req.body.phone))
+			const phone = normalizePhone(req.body.phone)
+			if (tooManyLogins(phone)) return reply.code(429).send({ error: { code: 'RATE_LIMITED', message: 'Too many tries. Wait a few minutes.' } })
+			const slot = allowedPhones().indexOf(phone)
 			if (slot === -1) return reply.code(401).send({ error: { code: 'DENIED', message: 'This number is not allowed in.' } })
 			return { token: issueToken(slot), me: slot }
 		},
@@ -79,6 +92,16 @@ export async function kittyChatRoutes(app: FastifyInstance) {
 			return message
 		},
 	)
+
+	// Changing the secret word makes every old message unreadable, so it clears the history first.
+	app.delete('/chat/messages', { config: { rateLimit: { max: 5, timeWindow: '10 minutes' } } }, async (req, reply) => {
+		const slot = slotOf(req)
+		if (slot === null) return reply.code(401).send({ error: { code: 'UNAUTHORIZED', message: 'Log in again.' } })
+		await pool.query('delete from kitty_messages')
+		await redis?.del(LAST_KEY).catch(() => {})
+		publish({ type: 'reset', sender: slot })
+		return reply.code(204).send()
+	})
 
 	// "is typing…": never stored, only passed on to whoever is listening
 	app.post<{ Body: { typing: boolean } }>(

@@ -10,5 +10,11 @@ export async function registerSecurity(app: FastifyInstance) {
         origin: env.CORS_ORIGIN.split(',').map((v) => v.trim()),
         credentials: false
     })
-    await app.register(rateLimit, { max: 100, timeWindow: '1 minute' })
+    // Behind Caddy and the site's proxy every request arrives from one address, so limits keyed by IP would be shared by
+    // everyone. Key by session token instead (login is limited per phone number in the chat routes).
+    await app.register(rateLimit, {
+        max: 100,
+        timeWindow: '1 minute',
+        keyGenerator: (req) => req.headers.authorization ?? req.ip,
+    })
 }

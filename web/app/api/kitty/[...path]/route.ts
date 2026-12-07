@@ -24,7 +24,7 @@ async function forward(request: Request, ctx: { params: Promise<{ path: string[]
     upstream = await fetch(`${base.replace(/\/$/, '')}/chat/${path[0]}${new URL(request.url).search}`, {
       method: request.method,
       headers,
-      body: request.method === 'GET' ? undefined : await request.text(),
+      body: request.method === 'GET' || request.method === 'DELETE' ? undefined : await request.text(),
       cache: 'no-store',
       signal: request.signal, // the browser leaving closes the upstream stream too
     });
@@ -45,3 +45,4 @@ async function forward(request: Request, ctx: { params: Promise<{ path: string[]
 
 export const GET = forward;
 export const POST = forward;
+export const DELETE = forward;
