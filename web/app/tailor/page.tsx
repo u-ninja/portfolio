@@ -8,7 +8,6 @@ export default function Tailor() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<Tailored | null>(null);
-  const [light, setLight] = useState(true); // print version by default: safest for applications
   const [printing, setPrinting] = useState<'cv' | 'letter'>('cv');
 
   async function generate(e: FormEvent<HTMLFormElement>) {
@@ -66,9 +65,6 @@ export default function Tailor() {
             <button type="submit" disabled={busy} className="btn btn-solid cursor-pointer disabled:opacity-50">
               {busy ? 'Writing…' : 'Tailor CV and letter'}
             </button>
-            <button type="button" className="btn cursor-pointer" onClick={() => setLight(!light)}>
-              {light ? 'Switch to dark sheet' : 'Switch to print sheet'}
-            </button>
             {result && (
               <>
                 <button type="button" className="btn cursor-pointer" onClick={() => print('cv')}>Save CV as PDF</button>
@@ -91,8 +87,8 @@ export default function Tailor() {
       </div>
 
       <div className="space-y-8 overflow-x-auto print:space-y-0 print:overflow-visible">
-        <CvSheet cv={result?.cv ?? base} light={light} />
-        {result && <LetterSheet paragraphs={result.letter} light={light} />}
+        <CvSheet cv={result?.cv ?? base} />
+        {result && <LetterSheet paragraphs={result.letter} />}
       </div>
     </main>
   );

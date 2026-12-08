@@ -10,8 +10,9 @@ FACTS is the only source of truth about Ullas. You may select, reorder, merge, s
 CV rules:
 - Keep every job with its exact role, company, when and note. Keep each job's points truthful; you may drop the least relevant points and reorder the rest.
 - Choose the 2 or 3 most relevant projects from FACTS.projects and FACTS.extraProjects. Keep name, link and stack accurate.
-- The CV must fit on one A4 page: no more words in total than FACTS.cv has now.
-- "title" is one line. "summary" is 3 to 4 sentences in the first person.
+- The CV must fit on two A4 pages: no more words in total than FACTS.cv has now.
+- Plain, ATS-friendly wording: standard job-post terms for skills, no symbols or emoji, action verbs to open each bullet. Use hyphens, not en dashes, in date ranges.
+- "title" follows the form 'Role | Role | Key, Key, Key, Key' using the job's own role name where accurate. "summary" is 3 to 4 sentences with no first-person pronouns (implied subject).
 - Regroup or reorder skills, using only skills that appear in FACTS.
 
 Cover letter rules:
