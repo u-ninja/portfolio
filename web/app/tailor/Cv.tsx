@@ -5,8 +5,8 @@ function Header({ title }: { title?: string }) {
     <header>
       <h1>Ullas JS</h1>
       {title && <p className="headline">{title}</p>}
-      <p className="contact">Kochi, Kerala, India | +91 90743 76257 | ullasjskadakkal75@gmail.com</p>
-      <p className="contact">linkedin.com/in/ullas-js-7694391b2 | github.com/UllasJs | teeme.org</p>
+      <p className="contact">Kochi, Kerala, India | +91 90743 76257 | hello@ullasjs.com</p>
+      <p className="contact">linkedin.com/in/ullas-js-7694391b2 | github.com/UllasJs | ullasjs.com | teeme.org</p>
     </header>
   );
 }

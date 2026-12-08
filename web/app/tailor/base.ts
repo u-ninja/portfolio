@@ -60,6 +60,14 @@ export const base: Cv = {
         "Shipped an AI assistant that turns plain-language or voice commands into board actions, requests user approval and acts only within the user's role.",
       ],
     },
+    {
+      name: 'VMOS', tagline: 'Browser Desktop for Any VM', link: 'github.com/u-ninja/VMOS',
+      stack: 'Go, WebSockets, PTY, Docker, PM2, systemd, vanilla JavaScript',
+      points: [
+        'Built and open-sourced a single static Go binary that turns a Linux VM into a browser desktop: window manager UI, real terminal over WebSockets, file manager and editor, and a live system monitor.',
+        'Added Docker and PM2 management GUIs (run and pull wizards, logs, live stats) behind bcrypt auth, login rate limiting and same-origin checks; integration-tested and running on a production VM.',
+      ],
+    },
   ],
   skills: [
     { label: 'Languages', items: 'TypeScript, JavaScript (ES6+), SQL, HTML5, CSS3' },

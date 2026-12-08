@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Flow } from '../../scenes/demos/Window';
 import { WHATSAPP_URL, WhatsAppIcon } from '../../components/WhatsApp';
 
-const EMAIL = 'hello@teeme.org';
+const EMAIL = 'hello@ullasjs.com';
 const types: [string, string][] = [
   ['Web app', 'A product with accounts and logic'],
   ['Website', 'A marketing or portfolio site'],

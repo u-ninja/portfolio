@@ -20,7 +20,7 @@ export function Hero() {
             SAP-integrated warehouse systems, and I run my own SaaS, Teeme.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Magnetic><a href="mailto:hello@teeme.org" className="btn btn-solid">Email me</a></Magnetic>
+            <Magnetic><a href="mailto:hello@ullasjs.com" className="btn btn-solid">Email me</a></Magnetic>
             <Magnetic><a href="/Ullas_JS_Resume.pdf" download className="btn">Résumé</a></Magnetic>
           </div>
         </div>

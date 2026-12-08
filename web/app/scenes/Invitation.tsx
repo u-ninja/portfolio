@@ -3,7 +3,7 @@ import { Magnetic } from '../components/Magnetic';
 import { WHATSAPP_URL, WhatsAppIcon } from '../components/WhatsApp';
 
 const links = [
-  { label: 'Email me', href: 'mailto:hello@teeme.org' },
+  { label: 'Email me', href: 'mailto:hello@ullasjs.com' },
   { label: 'WhatsApp', href: WHATSAPP_URL, icon: true },
   { label: 'LinkedIn', href: 'https://linkedin.com/in/ullas-js-7694391b2/' },
   { label: 'GitHub', href: 'https://github.com/UllasJs/' },
@@ -27,7 +27,7 @@ export function Invitation() {
         </h2>
 
         <Magnetic>
-          <a href="mailto:hello@teeme.org" className="glitch display mt-12 inline-block text-[clamp(1.8rem,5vw,4.5rem)] underline decoration-line underline-offset-[0.18em] transition-colors hover:decoration-signal-soft">hello@teeme.org</a>
+          <a href="mailto:hello@ullasjs.com" className="glitch display mt-12 inline-block text-[clamp(1.8rem,5vw,4.5rem)] underline decoration-line underline-offset-[0.18em] transition-colors hover:decoration-signal-soft">hello@ullasjs.com</a>
         </Magnetic>
 
         <div className="mt-12 flex flex-wrap gap-3">
