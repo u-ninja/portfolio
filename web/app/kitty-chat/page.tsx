@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { decrypt, deriveKey, encrypt } from './crypto';
 import { EmojiRain, type RainHandle } from './EmojiRain';
 
@@ -15,6 +15,13 @@ const hidden = (t: string | null) => !!t && (t === MARK || t.startsWith(NICK));
 const DEFAULT_NICK = 'Kitty';
 const NICK_KEY = 'kitty-chat-nick';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const dayLabel = (at: string) => {
+  const d = new Date(at), now = new Date();
+  const yest = new Date(now); yest.setDate(now.getDate() - 1);
+  if (d.toDateString() === now.toDateString()) return 'Today';
+  if (d.toDateString() === yest.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+};
 
 type Wire = { id: number; sender: number; iv: string; ct: string; at: string };
 type Msg = { id: number; sender: number; text: string | null; at: string };
@@ -360,10 +367,15 @@ export default function KittyChat() {
 
       <div className="flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 py-4">
         {msgs.length === 0 && <p className="mt-10 text-center font-mono text-xs text-mute">Nothing here yet. Say hi 💌 Tap the name up top to give them a nickname.</p>}
-        {msgs.map((m) => {
+        {msgs.map((m, i) => {
           const mine = m.sender === session.me;
+          const newDay = i === 0 || new Date(msgs[i - 1].at).toDateString() !== new Date(m.at).toDateString();
           return (
-            <div key={m.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
+            <Fragment key={m.id}>
+            {newDay && (
+              <div className="py-2 text-center font-mono text-[10px] uppercase tracking-wider text-mute">{dayLabel(m.at)}</div>
+            )}
+            <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
               <div data-from={mine ? 'me' : 'them'} className={`msg-in max-w-[80%] px-3 py-2 ${mine ? 'bg-signal text-white' : 'border border-line bg-panel'}`}>
                 <p className="whitespace-pre-wrap break-words text-base leading-snug">{m.text ?? '🔒 cannot be opened'}</p>
                 <p className={`mt-1 text-right font-mono text-[10px] ${mine ? 'text-white/70' : 'text-mute'}`}>
@@ -371,6 +383,7 @@ export default function KittyChat() {
                 </p>
               </div>
             </div>
+            </Fragment>
           );
         })}
         {theyType && (
